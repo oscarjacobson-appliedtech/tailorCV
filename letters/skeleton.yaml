@@ -1,0 +1,24 @@
+# The neutral cover letter wording that ships with the tool, in the shape of the Harvard cover letter guide. It claims nothing about the applicant.
+# Never edit this file: /cv-init copies it to personal/skeleton.yaml. `setup.py letter` then writes the sentences about the applicant (degree,
+# current job, years of experience, employers) from profile.yaml, and leaves out every clause the profile cannot back up.
+# apply.py fills the {slots}. Nothing else in the letter can be changed by an application.
+# English is built in. For another language, /cv-init adds a copy of the `en:` section under its language code and /cv-personalize rewrites it.
+
+limits:   # most words per slot
+  why_company: 60
+  skills: 20
+  experience: 60   # per paragraph, 2 to 4 paragraphs
+  field: 6
+
+en:
+  role_line: "Application: {role}"
+  greeting: "Hello!"
+  closing: "Best regards,"
+  slots: [why_company, skills, experience, field]
+  paragraphs:   # Harvard shape: an opening (the position), middle paragraphs (skills with examples, why this employer), a closing (interest in talking, thanks)
+    - "I am applying for the {role} position."
+    - "I am very interested in this position. {why_company}"
+    - "I have experience in {skills}."
+    - "Specifically to this role I have experience in {experience}"
+    - "I look forward to putting what I have learned to work in {field}."
+    - "I would welcome the chance to talk about how I can contribute. Thank you for your time and consideration!"

@@ -1,0 +1,57 @@
+%% Layout only. Content comes from profile.yaml via build.py.
+\documentclass[<<font_size>>pt,<<paper>>paper]{article}
+\usepackage[margin=<<margin_cm>>cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,enumitem,hyperref,graphicx,titlesec}
+\hypersetup{hidelinks,pdftitle={CV <<name>>},pdfauthor={<<name>>}}
+\setlength{\parindent}{0pt}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=6em
+\pagestyle{empty}
+\frenchspacing   % no sentence-sized gap after abbreviations such as M.Sc.
+\raggedbottom
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,parsep=1pt,topsep=2pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[\titlerule]
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\newcommand{\entry}[4]{\noindent\textbf{#1}\hfill #3\\ \textit{#2}\hfill\textit{#4}\par}
+
+\begin{document}
+<% if photo %>
+\begin{minipage}[c]{0.78\textwidth}
+<% endif %>
+{\LARGE\bfseries <<name>>}\\[2pt]
+<<headline>>\\[2pt]
+<<contact>>
+<% if photo %>
+\end{minipage}\hfill\includegraphics[height=2.6cm]{headshot.jpg}
+<% endif %>
+
+<% for sec in sections %>
+<% if sec.kind == "summary" %>
+\section{<<sec.title>>}
+<<sec.text>>
+<% elif sec.kind == "entries" %>
+\section{<<sec.title>>}
+<% for e in sec.entries %>
+<% if entry_gap and not loop.first %>
+\vspace{<<entry_gap>>pt}
+<% endif %>
+\entry{<<e.org>>}{<<e.role>>}{<<e.dates>>}{<<e.place>>}
+\begin{itemize}<% for b in e.bullets %>
+  \item <<b>><% endfor %>
+\end{itemize}
+<% endfor %>
+<% elif sec.kind == "skills" %>
+\section{<<sec.title>>}
+{\raggedright   % skill lists wrap at the margin instead of running past it
+<% for s in sec['items'] %>\textbf{<<s.label>>:} <<s.text>>\par\vspace{<< 4 if entry_gap else 2 >>pt}
+<% endfor %>\textbf{<<sec.lang_label>>:} <<sec.lang>>\par}
+<% endif %>
+<% endfor %>
+<% if extras %>
+\section{<<extras_title>>}
+\begin{itemize}<% for x in extras %>
+  \item <<x>><% endfor %>
+\end{itemize}
+<% endif %>
+\end{document}
