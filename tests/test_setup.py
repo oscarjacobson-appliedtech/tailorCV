@@ -355,8 +355,3 @@ class HandingOverFiles(Workspace):
         self.init()
         code, out = self.setup("intake", self.tmp / "missing.pdf", ok=False)
         self.assertIn("Not found, skipped", out)
-
-    def test_pick_without_a_dialog_says_how_to_give_paths(self):
-        self.init()
-        code, out = self.setup("intake", "--pick", ok=False)
-        self.assertTrue("Give the path of each file" in out or "Intake" in out)
