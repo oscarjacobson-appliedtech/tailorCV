@@ -1,0 +1,10 @@
+# Starter preset for data scientist roles that are mostly pipelines and data reliability. `setup.py track NAME --from data-science-pipelines` copies its layout into your own track.
+track: de
+headline: ds          # key into profile.yaml headline
+max_bullets_per_entry: 4   # at most N bullets for one job or project; the ad and the page decide how many each gets
+keywords: []   # filled by /cv-personalize from your own material and ads: setup.py track NAME --keywords a,b,c
+always_skills: []   # skills shown on every CV of this track
+show_summary: true
+show_photo: false
+show_extras: false
+section_order: [summary, experience, education, projects, skills]

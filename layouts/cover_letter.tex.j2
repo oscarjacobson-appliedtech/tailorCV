@@ -1,0 +1,27 @@
+%% Layout only. Content comes from a letter file (see letters/EXAMPLE_en.yaml).
+\documentclass[<<font_size>>pt,<<paper>>paper]{article}
+\usepackage[margin=<<margin_cm>>cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,hyperref}
+\hypersetup{hidelinks,pdftitle={Cover letter <<name>>},pdfauthor={<<name>>}}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=3em
+\pagestyle{empty}
+\frenchspacing   % no sentence-sized gap after abbreviations such as M.Sc.
+\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}
+\begin{document}
+{\large\bfseries <<name>>}\\
+<<contact>>
+
+\vspace{6pt}
+<<date>>\\
+<<company>>\\
+<<role_line>>
+
+<<greeting>>
+
+<% for p in paragraphs %><<p>>
+
+<% endfor %><<closing>>\\
+<<name>>
+\end{document}

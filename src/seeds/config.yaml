@@ -1,0 +1,2 @@
+# Your settings: languages, paper size, font size, photo, the writing and layout rules, keywords and always-listed skills.
+# Blank until /cv-init writes it (with the defaults, each marked Harvard or tool default). Edit by hand or with `setup.py rules`, `setup.py keywords` and `setup.py init --paper letter --font-size 11`.

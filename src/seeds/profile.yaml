@@ -1,0 +1,53 @@
+# SINGLE SOURCE OF TRUTH for every fact on the CV. Agents may select, reorder and lightly rephrase items, but must NOT
+# invent facts. __PLACEHOLDERS__ are filled by /cv-personalize (uv run src/setup.py status lists the open ones).
+# Fields per language are <code>: pairs (en: and, for each custom language, its code). /cv-init adds the lines for a custom language.
+#
+# Tracks (the kinds of job a CV is tailored to). The keys below are used in headline:. Each key has a preset: `default` is built in
+# (tracks/default.yaml), and /cv-personalize makes one per kind of job with `setup.py track NAME` (personal/tracks/NAME.yaml).
+# Nothing is ranked in advance. For each ad the tool scores every bullet and skill against the ad with the keyword lists
+# (config.yaml `keywords`, the skill items below, and the track's keywords) and shows the best ones. A bullet may list `keywords: [...]`
+# of its own for terms its text does not contain.
+
+personal:
+  name: "__NAME__"
+  location:
+    en: "__LOCATION__"
+  email: "__EMAIL__"
+  phone: "__PHONE__"
+  linkedin: "__LINKEDIN__"       # empty string for none
+  github: "__GITHUB__"           # empty string for none
+  publications: ""               # optional: a link to publications or a portfolio, shown as "Publications"
+
+headline:   # one line under the name, one per track you will apply with
+  default:
+    en: "__HEADLINE__"
+
+summary:    # 2 to 3 sentences, shown on most CVs
+  en: "__SUMMARY__"
+
+# Each entry below (experience, education, projects) looks like this. Copy it, fill it in, give it a short unique id.
+# With a custom language, every en: text gets a text under the language code next to it (e.g. de: "...").
+#
+#  - id: acme                      # short, lower case, no spaces: used in cv_bullets and in config.yaml
+#    org:   {en: "Acme Corp"}
+#    role:  {en: "Data Analyst"}
+#    place: {en: "Berlin, Germany"}
+#    dates: {start: "2024-03", end: present}        # YYYY-MM, or end: "2025-08"
+#    bullets:
+#      - {id: dashboards, keywords: [reporting, bi],
+#         en: "Built a sales dashboard used by 40 colleagues, cutting weekly reporting time from a day to an hour."}
+#      # hold: true on a bullet keeps it out of every document until you remove the flag
+experience: []
+
+education: []     # same shape as experience
+
+projects: []      # same shape as experience (optional)
+
+skills:           # one line per group on the CV. items are what apply.py may pick from, exactly as you want them printed
+  - label: {en: "Programming"}
+    items: []
+
+languages:        # spoken languages, one line
+  en: "__SPOKEN_LANGUAGES__"
+
+extras: []        # optional short lines, e.g.  - {prio: 3, en: "Driving licence (B)"}
