@@ -30,7 +30,7 @@ Type `/cv-init`. It asks for:
 | Full name | as it should stand on the CV | the CV header and every file name (`Jane_Doe_CV_...pdf`) |
 | Second language | none, or any language code (`sv`, `de`, `fi`, ...) | English is built in. A second language lets each application be in either language. It is a custom language: its section titles, word rules and letter wording are written during personalization from your own material |
 
-It then asks once for files and facts, which are optional at this point. Files go in `personal/inbox/`. If you hand anything over it sorts the files and reads them, and it does not start personalization.
+It then asks once for files and facts, which are optional at this point. You can choose them in a file dialog (`uv run src/setup.py intake --pick --sort-only`), give the path of a file or folder (`... intake PATH`), attach them in the chat, or copy them into `personal/inbox/` yourself. The originals are copied and never moved. If you hand anything over it sorts the files and reads them, and it does not start personalization.
 
 What init does in `personal/`: creates the missing folders, writes `config.yaml` (languages, paper size, font size, photo, and the writing and layout rules with the source of each default), copies the neutral letter wording to `skeleton.yaml`, creates the starting files (`profile.yaml`, `CAREER_NOTES.md`, `STYLE.md`, `voice.yaml`) and fills your name into them. It never overwrites or deletes anything, so you can run it again whenever you want to change a setting.
 

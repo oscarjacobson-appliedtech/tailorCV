@@ -603,6 +603,8 @@ def main():
     i.add_argument("--no-photo", dest="photo", action="store_false")
     sub.add_parser("status")
     ik = sub.add_parser("intake", help="sort the files in inbox/ and extract their text")
+    ik.add_argument("paths", nargs="*", help="files or folders on your computer to copy into inbox/ first (the originals stay where they are)")
+    ik.add_argument("--pick", action="store_true", help="open a file dialog to choose the files")
     ik.add_argument("--sort-only", action="store_true", help="used by /cv-init: sort and read, but do not start the personalization")
     v = sub.add_parser("voice", help="measure the applicant's writing from their old letters")
     v.add_argument("--none", action="store_true", help="continue without a letter")
@@ -655,7 +657,7 @@ def main():
         errors = I.check()
         say(*(["Check passed."] if not errors else [f"{len(errors)} problem(s):", *[f"  - {e}" for e in errors[:40]]]))
         return 1 if errors else 0
-    sys.exit({"init": init, "status": lambda _: status(), "set": set_values, "reset": reset, "intake": lambda x: I.intake(x.sort_only),
+    sys.exit({"init": init, "status": lambda _: status(), "set": set_values, "reset": reset, "intake": lambda x: I.intake(x.sort_only, x.paths, x.pick),
               "voice": lambda x: I.voice(x.none), "note": lambda x: I.note(x.text), "gaps": lambda _: I.gaps(), "linkedin": lambda x: I.linkedin(x.path), "questions": lambda _: I.questions(), "answer": lambda x: I.answer(x.id, x.text, x.skip),
               "keywords": keywords_cmd, "letter": letter_cmd, "rules": rules_cmd, "track": track_cmd, "check": check, "finish": lambda _: I.finish()}[a.cmd](a) or 0)
 

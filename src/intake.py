@@ -88,7 +88,73 @@ def classify(path, text):
     return "cv" if cv >= 3 else "other"
 
 
-def intake(sort_only=False):
+def pick_files():
+    """Open the computer's own file dialog and return the chosen paths ([] when the dialog cannot be shown or nothing was chosen)."""
+    import shutil, subprocess
+    commands = []
+    if sys.platform == "darwin":
+        commands.append(["osascript", "-e", 'set f to choose file with multiple selections allowed with prompt "Choose your old CVs, letters and other documents"\n'
+                         'set out to ""\nrepeat with x in f\nset out to out & POSIX path of x & linefeed\nend repeat\nreturn out'])
+    elif sys.platform.startswith("win"):
+        commands.append(["powershell", "-NoProfile", "-Command", "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; "
+                         "$d.Multiselect = $true; $d.Title = 'Choose your old CVs, letters and other documents'; if ($d.ShowDialog() -eq 'OK') { $d.FileNames -join [Environment]::NewLine }"])
+    else:
+        if shutil.which("zenity"):
+            commands.append(["zenity", "--file-selection", "--multiple", "--separator=\n", "--title=Choose your old CVs, letters and other documents"])
+        if shutil.which("kdialog"):
+            commands.append(["kdialog", "--getopenfilename", str(Path.home()), "--multiple", "--separate-output", "--title", "Choose your old CVs, letters and other documents"])
+    for command in commands:
+        try:
+            out = subprocess.run(command, capture_output=True, text=True, timeout=600).stdout
+        except Exception:
+            continue
+        return [l.strip() for l in out.splitlines() if l.strip()]
+    try:   # Python's own dialog, where tkinter is installed
+        import tkinter
+        from tkinter import filedialog
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        chosen = filedialog.askopenfilenames(title="Choose your old CVs, letters and other documents")
+        root.destroy()
+        return list(chosen)
+    except Exception:
+        return []
+
+
+def add_files(paths):
+    """Copy the files (or the files inside the folders) the applicant points at into inbox/. The originals are never moved or changed."""
+    import shutil
+    INBOX.mkdir(parents=True, exist_ok=True)
+    added, missing = [], []
+    for raw in paths:
+        p = Path(raw).expanduser()
+        if not p.exists():
+            missing.append(str(raw))
+            continue
+        for f in ([x for x in sorted(p.rglob("*")) if x.is_file()] if p.is_dir() else [p]):
+            target = INBOX / f.name
+            n = 2
+            while target.exists():
+                target = INBOX / f"{f.stem}_{n}{f.suffix}"
+                n += 1
+            shutil.copy2(f, target)
+            added.append(f.name)
+    if missing:
+        say("Not found, skipped: " + ", ".join(missing))
+    return added
+
+
+def intake(sort_only=False, paths=None, pick=False):
+    chosen = list(paths or [])
+    if pick:
+        picked = pick_files()
+        if not picked:
+            say("No file dialog could be shown here (it needs zenity or kdialog on Linux). Give the path of each file instead: setup.py intake PATH [PATH ...]")
+        chosen += picked
+    if chosen:
+        added = add_files(chosen)
+        say(f"Copied {len(added)} file(s) into the inbox: {', '.join(added)}" if added else "No files were copied.")
     INTAKE.mkdir(parents=True, exist_ok=True)
     index = yaml.safe_load(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {}
     index = index or {}

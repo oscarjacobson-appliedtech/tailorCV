@@ -337,3 +337,26 @@ class LinkedIn(Workspace):
         self.assertNotEqual(self.setup("linkedin", "https://www.linkedin.com/in/someone", ok=False)[0], 0)
         self.assertNotEqual(self.setup("linkedin", self.tmp / "missing.zip", ok=False)[0], 0)
         self.assertFalse((self.data / "inbox" / "linkedin_cv.txt").exists())
+
+
+class HandingOverFiles(Workspace):
+    def test_a_folder_is_copied_into_the_inbox_and_read_and_the_originals_stay(self):
+        self.init()
+        src = self.tmp / "Documents"
+        src.mkdir()
+        (src / "old_cv.txt").write_text("Jane Doe\nAnalyst\nBuilt forecasting models.\n", encoding="utf-8")
+        (src / "cover_letter.txt").write_text("Dear team,\nI am applying.\nBest regards\n", encoding="utf-8")
+        out = self.setup("intake", src)[1]
+        self.assertIn("Copied 2 file(s)", out)
+        self.assertTrue((src / "old_cv.txt").exists() and (src / "cover_letter.txt").exists())
+        self.assertTrue(any((self.data / "archive" / "cv_versions").iterdir()))
+
+    def test_a_missing_path_is_skipped_with_a_message(self):
+        self.init()
+        code, out = self.setup("intake", self.tmp / "missing.pdf", ok=False)
+        self.assertIn("Not found, skipped", out)
+
+    def test_pick_without_a_dialog_says_how_to_give_paths(self):
+        self.init()
+        code, out = self.setup("intake", "--pick", ok=False)
+        self.assertTrue("Give the path of each file" in out or "Intake" in out)
