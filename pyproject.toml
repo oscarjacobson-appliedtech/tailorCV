@@ -1,0 +1,12 @@
+[project]
+name = "tailorcv"
+version = "0.1.0"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "Jinja2==3.1.6",
+    "MarkupSafe==3.0.4",
+    "pypdf==7.4.2",
+    "PyYAML==6.0.4",
+]

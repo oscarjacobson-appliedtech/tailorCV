@@ -1,0 +1,11 @@
+# What a generated letter file looks like (apply.py writes these to personal/letters/; you never write them by hand).
+lang: en
+date: "2030-01-31"
+company: "Example Company"
+role: "Application: Example Role"
+greeting: "Hello!"
+paragraphs:
+  - "First paragraph: who you are and the role you apply for."
+  - "Second paragraph: why this company and role, in one natural thought."
+  - "Further paragraphs: skills, the experience that fits the role, breadth, and a short close."
+closing: "Best regards,"

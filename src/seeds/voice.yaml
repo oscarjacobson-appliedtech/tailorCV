@@ -1,0 +1,2 @@
+# Measured from your old cover letters by `setup.py voice` (/cv-personalize step 4): sentence length, paragraphs, words, greeting and closing.
+# apply.py keeps the letter slots to `max_sentence_words`. Blank until then. Do not edit by hand: run `setup.py voice` again.

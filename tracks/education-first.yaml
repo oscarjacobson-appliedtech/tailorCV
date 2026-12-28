@@ -1,0 +1,9 @@
+# Starter preset: 6 bullets per job, education before experience (a student or graduate CV). `setup.py track NAME --from education-first` copies its layout into your own track.
+track: education-first
+headline: education-first          # key into profile.yaml headline
+max_bullets_per_entry: 6   # at most N bullets for one job or project; the ad and the page decide how many each gets
+always_skills: []   # skills shown on every CV of this track
+show_summary: true
+show_photo: false
+show_extras: false
+section_order: [summary, education, experience, projects, skills]
