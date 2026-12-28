@@ -484,94 +484,95 @@ def check():
     p = yaml.safe_load(PROFILE.read_text(encoding="utf-8")) or {}
     sources = " ".join((f.read_text(encoding="utf-8") for f in sorted(INTAKE.glob("*.txt"))) if INTAKE.exists() else []) + (ANSWERS.read_text(encoding="utf-8") if ANSWERS.exists() else "")
     tracks = set(p.get("headline") or {})
-    errors += [f"track {t} has no preset: run `setup.py track {t}` (--first education for a student CV)" for t in sorted(tracks - track_keys())]
+    errors += [f"The track '{t}' is used as a headline in profile.yaml but has no layout, so the CV does not know its section order. Create it with `uv run src/setup.py track {t}` (add --first education for a student CV)." for t in sorted(tracks - track_keys())]
     lo_f, hi_f = cfg["rules"]["cv_font_range"]
     if cfg.get("letter_font_size") and not lo_f <= cfg["letter_font_size"] <= hi_f:
-        errors.append(f"config.yaml letter_font_size {cfg['letter_font_size']} is outside the allowed {lo_f} to {hi_f} (rules.cv_font_range)")
+        errors.append(f"letter_font_size in config.yaml is {cfg['letter_font_size']}, outside the allowed {lo_f} to {hi_f} points: smaller is hard to read and larger does not fit one page. Set a size in that range.")
     if not lo_f <= cfg["cv_font_size"] <= hi_f:
-        errors.append(f"config.yaml cv_font_size {cfg['cv_font_size']} is outside the allowed {lo_f} to {hi_f} (rules.cv_font_range)")
+        errors.append(f"cv_font_size in config.yaml is {cfg['cv_font_size']}, outside the allowed {lo_f} to {hi_f} points: smaller is hard to read and larger does not fit one page. Set a size in that range.")
     langs = cfg["languages"]
     ids = set()
     for key in ("experience", "education", "projects"):
         for e in p.get(key) or []:
             where = f"{key}.{e.get('id', '?')}"
             if not re.fullmatch(r"[a-z0-9-]+", str(e.get("id", ""))) or e["id"] in ids:
-                errors.append(f"{where}: id must be unique, lower case letters, digits and hyphens")
+                errors.append(f"{where}: the id must be unique and use only lower case letters, digits and hyphens, because applications refer to entries by id. Rename it in profile.yaml.")
             ids.add(e.get("id"))
             for field in ("org", "role", "place"):
                 for lang in langs:
                     if not str((e.get(field) or {}).get(lang) if isinstance(e.get(field), dict) else e.get(field) or "").strip():
-                        errors.append(f"{where}.{field}.{lang} is empty")
+                        errors.append(f"{where}.{field}.{lang} is empty, so the {lang} CV is blank there. Write it in profile.yaml.")
             d = e.get("dates") or {}
             if not re.fullmatch(r"\d{4}-\d{2}", str(d.get("start", ""))) or not re.fullmatch(r"present|\d{4}-\d{2}", str(d.get("end", ""))):
-                errors.append(f"{where}.dates: start as YYYY-MM and end as YYYY-MM or present")
+                errors.append(f"{where}.dates must read YYYY-MM for the start and YYYY-MM or 'present' for the end (for example 2022-09), so the CV can sort and print them. Fix the dates in profile.yaml.")
             if not e.get("bullets"):
-                errors.append(f"{where}: no bullets")
+                errors.append(f"{where} has no bullets, so it shows nothing on a CV. Add bullets in profile.yaml, or remove the entry.")
             for b in e.get("bullets") or []:
                 at = f"{where}.{b.get('id', '?')}"
                 if not re.fullmatch(r"[a-z0-9-]+", str(b.get("id", ""))) or b["id"] in ids:
-                    errors.append(f"{at}: bullet id must be unique, lower case letters, digits and hyphens")
+                    errors.append(f"{at}: the bullet id must be unique and use only lower case letters, digits and hyphens, because applications pick bullets by id. Rename it in profile.yaml.")
                 ids.add(b.get("id"))
                 for lang in langs:
                     text = str(b.get(lang, "")).strip()
                     n = len(text.split())
-                    lo, hi = cfg["rules"]["bullet_words"]
-                    if lang == langs[0] and not lo <= n <= hi:
-                        errors.append(f"{at}.{lang}: {n} words, a bullet is {lo} to {hi} (config.yaml rules.bullet_words)")
+                    limit = cfg["rules"]["bullet_words"]
+                    hi = limit if isinstance(limit, int) else limit[1]
+                    if lang == langs[0] and n > hi:
+                        errors.append(f"{at}.{lang} has {n} words: a bullet is a short phrase of at most {hi} words. Shorten it in profile.yaml, or raise rules.bullet_words in config.yaml")
                     pronoun = r"\b(I|I'm|I've|we|We|my|My|our|Our|me)\b" if lang == "en" else (r"\b(" + "|".join(re.escape(w) for w in (cfg["language_rules"].get(lang) or {}).get("first_person") or ["\0"]) + r")\b")
                     if not cfg["rules"]["cv_first_person"] and re.search(pronoun, text, 0 if lang == "en" else re.I):
-                        errors.append(f"{at}.{lang}: no personal pronouns in a CV bullet (Harvard): start with an action verb")
+                        errors.append(f"{at}.{lang} contains a personal pronoun (I, my, we). A CV bullet starts with an action verb and leaves the pronoun out (Harvard). Reword it, for example 'Built a model' instead of 'I built a model'.")
                     elif not text:
-                        errors.append(f"{at}.{lang} is empty")
+                        errors.append(f"{at}.{lang} is empty, so the {lang} CV has a blank bullet. Write it in profile.yaml, or remove the bullet.")
                     if ";" in text:
-                        errors.append(f"{at}.{lang}: no semicolons")
+                        errors.append(f"{at}.{lang} contains a semicolon. House style has none in CV text: use a comma or a colon, or split it into two short phrases.")
                     if not b.get("hold"):
-                        errors += [f"{at}.{lang}: the number '{x}' is in no handed-over file, note or answer" for x in dict.fromkeys(re.findall(r"\d+", text)) if not re.search(rf"(?<!\d){x}(?!\d)", sources)]
+                        errors += [f"{at}.{lang} contains the number '{x}', which is in none of your files, notes or answers. Numbers must be traceable so none is invented. Check it and correct it, or put `hold: true` on the bullet until you can source it." for x in dict.fromkeys(re.findall(r"\d+", text)) if not re.search(rf"(?<!\d){x}(?!\d)", sources)]
     for s in p.get("skills") or []:
         if not (s.get("items") and all(s.get("label", {}).get(l) for l in langs)):
-            errors.append(f"skills group {s.get('label')}: needs a label per language and items")
+            errors.append(f"A skills group ({s.get('label')}) needs a label in every language and a list of items. Fix it under skills: in profile.yaml.")
         elif len(set(s["items"])) != len(s["items"]):
-            errors.append(f"skills group {s['label'].get(langs[0])}: an item is listed twice")
+            errors.append(f"The skills group '{s['label'].get(langs[0])}' lists an item twice. Remove the duplicate in profile.yaml.")
     for t in sorted(tracks):
         for lang in langs:
             if not str((p["headline"][t] or {}).get(lang, "")).strip():
-                errors.append(f"headline.{t}.{lang} is empty")
+                errors.append(f"The headline for the track '{t}' is empty in {lang}, so that CV has no line under your name. Write it under headline: in profile.yaml.")
     skill_items = {i for s in p.get("skills") or [] for i in s.get("items") or []}
-    errors += [f"config.yaml always_skills: '{i}' is not a skill item in profile.yaml" for i in cfg["always_skills"] if skill_items and i not in skill_items]
+    errors += [f"always_skills in config.yaml lists '{i}', which is not a skill in profile.yaml, so it cannot be shown. Spell it exactly as in profile.yaml, or add it there." for i in cfg["always_skills"] if skill_items and i not in skill_items]
     for t_ in sorted(tracks):
         preset = preset_for(t_) or {}
-        errors += [f"track {t_} always_skills: '{i}' is not a skill item in profile.yaml" for i in preset.get("always_skills") or [] if skill_items and i not in skill_items]
+        errors += [f"The track '{t_}' lists '{i}' in always_skills, which is not a skill in profile.yaml, so it cannot be shown. Spell it exactly as in profile.yaml, or add it there." for i in preset.get("always_skills") or [] if skill_items and i not in skill_items]
     if SKELETON.exists():
         sk = yaml.safe_load(SKELETON.read_text(encoding="utf-8")) or {}
         for lang in langs:
             part = sk.get(lang)
             if not part:
-                errors.append(f"skeleton.yaml has no section for {lang}")
+                errors.append(f"personal/skeleton.yaml has no letter wording for {lang}, so a {lang} letter cannot be built. Add the language with /cv-init, then write its wording with /cv-personalize.")
                 continue
             used = set(re.findall(r"\{(\w+)\}", " ".join(part.get("paragraphs", []))))
             wanted = set(part.get("slots", []))
             if not wanted <= used or not used <= wanted | {"role", "company", "wider"} or "experience" not in wanted:
-                errors.append(f"skeleton.yaml {lang}: the {{slots}} in the paragraphs must match slots: {sorted(wanted)} (found {sorted(used)})")
-            errors += [f"skeleton.yaml: no limit for the slot {s}" for s in wanted if s not in (sk.get("limits") or {})]
+                errors.append(f"personal/skeleton.yaml {lang}: the {{slot}} names in the letter paragraphs must be exactly the slots listed (expected {sorted(wanted)}, found {sorted(used)}). An application fills each slot, so a missing or extra name breaks the letter. Make the two agree.")
+            errors += [f"personal/skeleton.yaml has no word limit for the slot '{s}'. Add one under limits: so the letter stays on one page." for s in wanted if s not in (sk.get("limits") or {})]
     notes = NOTES.read_text(encoding="utf-8") if NOTES.exists() else ""
-    errors += [f"CAREER_NOTES.md: heading '{h}' is missing" for h in NOTES_HEADINGS if h not in notes]
+    errors += [f"CAREER_NOTES.md is missing the heading '{h}'. The agent looks for it, so it reads that part as empty. Add the heading, even with one line under it, or run /cv-personalize." for h in NOTES_HEADINGS if h not in notes]
     if not re.search(r"^### \d+\. ", notes, re.M):
-        errors.append("CAREER_NOTES.md: at least one numbered work item (### 1. ...)")
+        errors.append(f"CAREER_NOTES.md has no numbered work item (### 1. ...). The agent builds bullets and letters from these items. Describe each main piece of work in its own numbered section.")
     sk_all = (yaml.safe_load(SKELETON.read_text(encoding="utf-8")) if SKELETON.exists() else None) or {}
     for lang in (l for l in langs if l != "en"):
         titles = cfg["section_titles"].get(lang) or {}
         if not all(str(titles.get(k, "")).strip() for k in SECTIONS) or titles == cfg["section_titles"]["en"]:
-            errors.append(f"config.yaml section_titles.{lang}: translate the {len(SECTIONS)} CV section titles (they are missing or still English)")
+            errors.append(f"section_titles.{lang} in config.yaml is missing or still English, so a {lang} CV shows English headings. Translate the {len(SECTIONS)} CV section titles.")
         rules = cfg["language_rules"].get(lang) or {}
         if not (rules.get("first_person") and str(rules.get("and_word") or "").strip()):
-            errors.append(f"config.yaml language_rules.{lang}: give first_person (the words for I and my) and and_word (the word for and)")
+            errors.append(f"language_rules.{lang} in config.yaml needs first_person (the words for I and my) and and_word (the word for and). The letter checks use them to catch too many 'I' sentences and stacked 'and'.")
         if "en" in sk_all and lang in sk_all and [sk_all[lang].get("role_line"), sk_all[lang].get("paragraphs")] == [sk_all["en"].get("role_line"), sk_all["en"].get("paragraphs")]:
-            errors.append(f"personal/skeleton.yaml {lang}: still a copy of the English wording. Rewrite it in {lang} from the old letters")
+            errors.append(f"personal/skeleton.yaml {lang} is still a copy of the English wording, so a {lang} letter would be in English. Rewrite it in {lang}: /cv-personalize does it from your old letters.")
     measured = (yaml.safe_load(VOICE.read_text(encoding="utf-8")) if VOICE.exists() else None) or {}
     if "letters" not in measured:
-        errors.append("voice.yaml is blank: run setup.py voice (or voice --none when there is no letter)")
+        errors.append(f"voice.yaml is blank, so the letter checks have no measurement of your sentence length. Run `uv run src/setup.py voice` after handing over an old letter, or `uv run src/setup.py voice --none` if you have none.")
     if not (STYLE.exists() and VOICE_BLOCK[0] in STYLE.read_text(encoding="utf-8") or measured.get("letters") == 0):
-        errors.append("STYLE.md has no measured voice block: run setup.py voice")
+        errors.append(f"STYLE.md has no measured voice block. Run `uv run src/setup.py voice` to add it.")
     return errors
 
 

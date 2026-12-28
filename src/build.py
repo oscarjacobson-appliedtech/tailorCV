@@ -79,11 +79,11 @@ def compile_pdf(tex, final_name, publish=True):
             log = tex.with_suffix(".log")
             if log.exists():   # TeX wraps log lines, so join them before looking for the page count
                 for w in re.findall(r"Overfull .hbox .([0-9.]+)pt too wide", log.read_text(errors="ignore")):
-                    if float(w) > 1: print(f"WARNING: {final_name} has a line {float(w):.0f}pt past the margin.")
+                    if float(w) > 1: print(f"WARNING: {final_name} has a line {float(w):.0f}pt past the margin. A long word or link cannot break, so it runs over the page edge. Find the longest unbroken word or link in that document and shorten or rephrase it.")
             from pypdf import PdfReader   # count the pages of the PDF itself: tectonic writes no log to read them from
             pages = len(PdfReader(str(tex.with_suffix(".pdf"))).pages)
             if pages != 1:
-                print(f"WARNING: {final_name} is {pages} pages (it must be 1). Shorten the text, show fewer bullets, or lower cv_font_size or the margins in config.yaml.")
+                print(f"WARNING: {final_name} is {pages} pages (it must be 1). A CV and a letter are one page each. For a CV, apply.py leaves out the lowest ranked bullets until it fits. Otherwise shorten the text, or lower cv_font_size or the margins in config.yaml.")
             if not publish: return   # --check: layout test only, PDF stays in personal/output/build/
             dest = OUT / "in_progress"; dest.mkdir(exist_ok=True)
             shutil.copy(tex.with_suffix(".pdf"), dest / f"{final_name}.pdf")
@@ -93,7 +93,7 @@ def compile_pdf(tex, final_name, publish=True):
                     (BUILD / "superseded").mkdir(parents=True, exist_ok=True)
                     shutil.move(str(stale), str(BUILD / "superseded" / stale.name))
             print(f"Wrote {dest / (final_name + '.pdf')}"); return
-    print(f"No LaTeX engine found; wrote {tex}. Install tectonic or MiKTeX to get a PDF.")
+    print(f"No LaTeX engine found, so no PDF was made (the .tex file is {tex}). Install tectonic (tectonic-typesetting.github.io) or MiKTeX, then run it again.")
 
 def build_cv(a):
     p = yaml.safe_load(PROFILE.read_text(encoding="utf-8"))
@@ -148,7 +148,7 @@ def build_cv(a):
     out = env().get_template("cv.tex.j2").render(
         paper=cfg["paper"], font_size=cfg["cv_font_size"], margin_h=_margins(cfg)[0], margin_v=_margins(cfg)[1], entry_gap=v.get("entry_gap", 0), name=esc(pe["name"]), headline=esc(pick(v["headline"] if isinstance(v["headline"], dict) else (p.get("headline") or {}).get(v["headline"], ""), L)), contact=contact, photo=photo,
         sections=[secs[s] for s in order if secs[s].get("entries", True)], extras=extras, extras_title=esc(v.get("titles", {}).get("extras", {}).get(L) or T[L]["extras"]))
-    if ";" in out: print("WARNING: the CV text contains a semicolon (house style: no semicolons).")
+    if ";" in out: print(f"WARNING: the CV text contains a semicolon. House style has none in a CV: use a comma or a colon, or split it into two short phrases. Look in the bullets and summary in profile.yaml.")
     BUILD.mkdir(parents=True, exist_ok=True)
     if photo:
         if not PHOTO.exists(): sys.exit(f"The CV is set to show a photo, but {PHOTO} does not exist. Add the file or set photo: false in config.yaml.")

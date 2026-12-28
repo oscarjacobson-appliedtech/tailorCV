@@ -35,7 +35,8 @@ class Build(Workspace):
         code, out = self.check("globex_one")
         self.assertEqual(code, 0, out)
         self.assertIn("OK (check only): CV 1 page, letter 1 page", out)
-        self.assertIn("WARNING: the setup is not finished", out)   # building is never blocked, it warns
+        self.assertIn("WARNING: the setup has problems", out)
+        self.assertNotIn("/cv-init", out)   # /cv-init cannot fix any of them: the message says what does   # building is never blocked, it warns
 
     def test_the_rank_of_a_bullet_for_the_track_decides_what_is_shown_and_in_what_order(self):
         self.prepare()

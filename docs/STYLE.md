@@ -13,7 +13,7 @@ The rules below and in `config.yaml` (`rules:`) start from the Harvard Office of
 | CV font | a common font, 10 pt by default (allowed 10 to 12), one size throughout; no text boxes, underlining or shading | tool default |
 | CV margins | 1.5 cm left and right, 1.0 cm top and bottom, so a CV stays on one page | tool default |
 | CV bullets | start with an action verb, a phrase not a full sentence, no personal pronouns, active not passive, quantify where possible, no abbreviations | Harvard |
-| CV bullet length | 8 to 30 words | tool default |
+| CV bullet length | at most 30 words, no minimum | tool default |
 | CV order | headings in order of importance, entries newest first, no gaps left unexplained | Harvard |
 | Left out of a CV | photo, age or gender, references | Harvard |
 | Tailoring | each CV is aimed at the kind of job (a track) and the reader | Harvard |

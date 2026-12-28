@@ -331,7 +331,7 @@ def main():
 
     preset = load(track_path(app['track']))
     if isinstance(preset["headline"], str) and preset["headline"] not in (profile.get("headline") or {}):
-        print(f"WARNING: profile.yaml has no headline '{preset['headline']}' for the track {app['track']}, so the CV has an empty headline. Add it under headline:")
+        print(f"WARNING: profile.yaml has no headline '{preset['headline']}' for the track {app['track']}, so the CV has an empty line under your name. Add it under headline: in profile.yaml, for example `{preset['headline']}: {{en: \"Your title\"}}`.")
     preset["bullets"] = {**preset.get("bullets", {}), **(app.get("cv_bullets") or {})}
     track = preset["track"]   # the bullets of each job come from the rank of every bullet for this track (build.py); the skills lines likewise
     if any("rank" in g or "tracks" in g for g in profile["skills"]):

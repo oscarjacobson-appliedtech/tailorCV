@@ -322,3 +322,19 @@ class Layout(Workspace):
 
 def settings_always(data):
     return yaml.safe_load((data / "config.yaml").read_text(encoding="utf-8"))["always_skills"]
+
+class BulletLength(Workspace):
+    def write_bullet(self, text):
+        path = self.data / "profile.yaml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data["experience"][0]["bullets"][0]["en"] = text
+        path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+    def test_a_bullet_has_a_maximum_and_no_minimum(self):
+        self.persona()
+        self.write_bullet("Built dashboards")   # three words: there is no minimum
+        _, out = self.setup("check", ok=False)
+        self.assertNotIn("a short phrase of at most", out)
+        self.write_bullet(" ".join(["word"] * 31))
+        _, out = self.setup("check", ok=False)
+        self.assertIn("31 words: a bullet is a short phrase of at most 30 words", out)

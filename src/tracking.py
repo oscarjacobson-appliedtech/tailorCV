@@ -484,8 +484,8 @@ def report(slug, app, version, files):
         for n in files if (p := find_pdf(n)))
     from config import readiness
     warned = readiness() if (DATA / "profile.yaml").exists() else []
-    banner = ('<div style="background:#fff4e5;border:1px solid #f0b35c;padding:.6rem 1rem;margin:1rem 0"><b>The setup is not finished</b>, so this application may have gaps or placeholder text:<ul>'
-              + "".join(f"<li>{esc(w)}</li>" for w in warned) + "</ul>Finish with /cv-init and /cv-personalize.</div>") if warned else ""
+    banner = ('<div style="background:#fff4e5;border:1px solid #f0b35c;padding:.6rem 1rem;margin:1rem 0"><b>Fix before you send this</b>: the setup has problems, so the application may have gaps or placeholder text.<ul>'
+              + "".join(f"<li>{esc(w)}</li>" for w in warned) + "</ul>To fix them, edit <code>personal/profile.yaml</code> or <code>personal/config.yaml</code>, or run /cv-personalize. <code>uv run src/setup.py status</code> lists everything.</div>") if warned else ""
     notes_file = APPLICATIONS / f"{slug}.notes.md"
     saved = esc(notes_file.read_text(encoding="utf-8")) if notes_file.exists() else "Not saved."
     path.write_text(f"""<!DOCTYPE html>

@@ -102,7 +102,7 @@ A bullet in `profile.yaml` carries a rank per track: `rank: {ds: 1, cons: 3}`. A
 The defaults in `docs/STYLE.md` and `config.yaml` (`rules:`) are a starting point from the Harvard guides. Revise them from the applicant's own material, with the commands, never by editing `config.yaml` by hand:
 1. `setup.py rules` lists every rule, its value and where the default comes from.
 2. `setup.py voice` already sets `letter_first_person_share` and `letter_max_words` from the old letters. Keep those.
-3. For each other rule the material contradicts (CV bullets that are clearly longer or shorter than 8 to 30 words, a field whose letters need other filler words banned, an applicant who needs a second page for a PhD or long career), run `setup.py rules KEY=VALUE --reason "<which file or fact>"`. No reason, no change. A rule the material does not contradict stays at its default.
+3. For each other rule the material contradicts (CV bullets that are clearly longer than 30 words, a field whose letters need other filler words banned, an applicant who needs a second page for a PhD or long career), run `setup.py rules KEY=VALUE --reason "<which file or fact>"`. No reason, no change. A rule the material does not contradict stays at its default.
 
 ## Questions
 
