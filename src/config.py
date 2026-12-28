@@ -26,7 +26,7 @@ _num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
 _margin = lambda v: (_num(v) and 1.0 <= v <= 4.0) or (isinstance(v, list) and len(v) == 2 and all(_num(x) and 1.0 <= x <= 4.0 for x in v))
 _pair = lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, int) and x > 0 for x in v) and v[0] < v[1]
 RULE_TABLE = {
-    "bullet_words": ([8, 30], "tool default", "words in one CV bullet, [min, max]. Harvard: a phrase, not a full sentence", _pair),
+    "bullet_words": (30, "tool default", "most words in one CV bullet. Harvard: a phrase, not a full sentence. There is no minimum. An old [min, max] pair still works and only its max is used", lambda v: (isinstance(v, int) and not isinstance(v, bool) and 5 <= v <= 60) or _pair(v)),
     "cv_first_person": (False, "Harvard", "true allows I, we, my in CV bullets. Harvard: no personal pronouns on a CV", lambda v: isinstance(v, bool)),
     "cv_font_range": ([10, 12], "tool default", "allowed CV and letter font sizes, [smallest, largest] points", _pair),
     "cv_margin_cm": ([1.5, 1.0], "tool default", "CV margins in cm: one number for all round, or [left and right, top and bottom]. The default keeps a CV on one page", _margin),
@@ -111,17 +111,17 @@ def completeness():
         return ["profile.yaml does not exist"]
     p, cfg, gaps = yaml.safe_load(PROFILE.read_text(encoding="utf-8")) or {}, settings(), []
     if not (p.get("personal") or {}).get("name"):
-        gaps.append("personal.name is empty")
+        gaps.append(f"Your name is empty in profile.yaml (personal: name), so the CV and letter have no name on them. Add it there, or run /cv-personalize.")
     if not any(p.get(k) for k in ("experience", "education", "projects")):
-        gaps.append("no experience, education or projects yet")
+        gaps.append(f"profile.yaml has no experience, education or projects, so the CV body is empty. Hand your old CVs to /cv-personalize, or add entries in profile.yaml.")
     if not p.get("skills"):
-        gaps.append("no skills yet")
+        gaps.append(f"profile.yaml has no skills, so the CV has no skills section. Add skill lines in profile.yaml, or run /cv-personalize.")
     if not p.get("headline"):
-        gaps.append("no headline yet (one per track you will use)")
+        gaps.append(f"profile.yaml has no headline for any track. The headline is the line under your name, one for each kind of job you apply for. Add them under headline: in profile.yaml, or run /cv-personalize.")
     for lang in cfg["languages"]:
         for key in ("summary", "languages"):
             if not (p.get(key) or {}).get(lang):
-                gaps.append(f"{key}.{lang} is empty")
+                gaps.append(f"profile.yaml {key} has no {lang} text, so that part of the {lang} CV is blank. Write it in profile.yaml, or run /cv-personalize.")
     return gaps
 
 
@@ -134,26 +134,26 @@ def depth():
     bullets = [b for e in entries for b in e.get("bullets") or [] if not b.get("hold")]
     main = (p.get("experience") or entries or [{}])[0]
     n_main = len([b for b in main.get("bullets") or [] if not b.get("hold")])
-    out.append((n_main >= 5, f"main job has {n_main} bullet(s) (target: 5 or more)"))
+    out.append((n_main >= 5, f"Your main job has {n_main} bullet(s), enough for the CV to choose the best ones for each ad." if n_main >= 5 else f"Your main job has only {n_main} bullet(s). A CV shows the best 4 to 6 for each ad, so it needs about 5 or more to choose from. Add bullets for what you did there in profile.yaml, or tell /cv-personalize about the work."))
     if bullets:
         with_number = sum(bool(re.search(r"\d", b.get(cfg["languages"][0], ""))) for b in bullets)
-        out.append((with_number >= len(bullets) / 4, f"{with_number} of {len(bullets)} bullets give a number or scale (target: a quarter or more)"))
+        out.append((with_number >= len(bullets) / 4, f"{with_number} of your {len(bullets)} bullets say how big or how much." if with_number >= len(bullets) / 4 else f"Only {with_number} of your {len(bullets)} bullets say how big or how much (a number, a percentage, a count, a size). A bullet with a scale reads stronger, for example the number of users, the amount of data or the time saved. Add one where you have a true figure. Never add an estimate you cannot back up."))
     from paths import preset_for
     unranked = [k for k in (p.get("headline") or {}) if not any(k_t in (b.get("rank") or {}) or k_t in (b.get("tracks") or []) for key in ("experience", "education", "projects") for e in p.get(key) or [] for b in e.get("bullets") or [] for k_t in [(preset_for(k) or {}).get("track", k)])]
-    out.append((not unranked, "every track in use has bullets ranked for it" if not unranked else f"no bullet is ranked for the track(s): {', '.join(unranked)} (rank: {{track: n}} on each bullet in profile.yaml)"))
+    out.append((not unranked, "Every track in use has bullets ranked for it." if not unranked else f"No bullet is ranked for the track(s) {', '.join(unranked)}, so those CVs fall back on the order in profile.yaml. Give the bullets a rank for each track in profile.yaml, for example rank: {{{unranked[0]}: 1}}, best first."))
     notes = NOTES.read_text(encoding="utf-8") if NOTES.exists() else ""
     items = len(re.findall(r"^### \d+\. ", notes, re.M))
-    out.append((items >= 3, f"CAREER_NOTES.md has {items} numbered work item(s) (target: one per main piece of work, at least 3)"))
+    out.append((items >= 3, f"CAREER_NOTES.md describes {items} pieces of work." if items >= 3 else f"CAREER_NOTES.md describes only {items} piece(s) of work in numbered sections (### 1. ...). The agent builds bullets and letters from them. Describe each main piece of work in its own numbered section, with what you did and what is still unknown."))
     style = STYLE.read_text(encoding="utf-8") if STYLE.exists() else ""
     rules = len(re.findall(r"^\s*- No:", style, re.M))
-    out.append((rules >= 6, f"STYLE.md has {rules} rule(s) with a No and Yes example (target: 6 or more)"))
+    out.append((rules >= 6, f"STYLE.md has {rules} rules with a No and Yes example." if rules >= 6 else f"STYLE.md has only {rules} rule(s) with a No and Yes example. The agent follows these examples when it writes. Add one each time you correct a document."))
     left = unresolved(SKELETON)
     from paths import DEFAULT_SKELETON
     paras = lambda f: (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("en", {}).get("paragraphs")
     same = SKELETON.exists() and DEFAULT_SKELETON.exists() and paras(SKELETON) == paras(DEFAULT_SKELETON)
-    out.append((not same, "the English letter sentences are written from the profile" if not same else "the English letter wording is still the neutral default: run setup.py letter"))
-    out.append((not left, "the letter wording has no open placeholders" if not left else f"the letter wording still has {len(left)} open placeholder(s)"))
-    out.append((bool(cfg["always_skills"]), "always_skills is set" if cfg["always_skills"] else "always_skills is empty (skills listed on every CV)"))
+    out.append((not same, "The English letter sentences are written from your profile." if not same else "The English letter wording is still the neutral default, so it says nothing about you. Run `uv run src/setup.py letter` to write the sentences about you from your profile."))
+    out.append((not left, "The letter wording has no open placeholders." if not left else f"The letter wording still has {len(left)} open placeholder(s) (text like __NAME__). Fill them with `uv run src/setup.py set NAME=value`."))
+    out.append((bool(cfg["always_skills"]), "Skills are set to show on every CV." if cfg["always_skills"] else "No skills are set to show on every CV (always_skills in config.yaml). Pick the few that suit almost every ad: `uv run src/setup.py always \"X,Y\"`."))
     return out
 
 
@@ -165,18 +165,18 @@ def readiness():
     open_ = unresolved(PROFILE, SKELETON)
     if open_:
         names = sorted({m.strip("_") for _, _, m in open_})
-        warnings.append(f"{len(open_)} placeholder(s) are still open ({', '.join(names)}): text such as __{names[0]}__ can appear in the documents")
-    warnings += [f"the profile is not complete: {g}" for g in completeness()]
+        warnings.append(f"{len(open_)} placeholder(s) are still open ({', '.join(names)}). Text such as __{names[0]}__ will show in the documents until you fill it: `uv run src/setup.py set {names[0]}=your value`, or run /cv-personalize.")
+    warnings += [f"{g}" for g in completeness()]
     problems = check()
-    if problems:
-        warnings.append(f"{len(problems)} personalization check(s) fail, for example: {problems[0]}")
-    thin = [text for ok, text in depth() if not ok]
-    if thin:
-        warnings.append(f"{len(thin)} depth target(s) not met, for example: {thin[0]}")
+    shown = 8
+    warnings += [f"{p}" for p in problems[:shown]]
+    if len(problems) > shown:
+        warnings.append(f"and {len(problems) - shown} more problem(s) like these: `uv run src/setup.py check` lists all of them")
+    warnings += [f"{text}" for ok, text in depth() if not ok]
     return warnings
 
 
 def warning_block(warnings):
-    return "\n".join(["", "WARNING: the setup is not finished, so this application may have gaps or placeholder text:",
+    return "\n".join(["", "WARNING: the setup has problems, so this application may have gaps or placeholder text:",
                       *[f"  - {w}" for w in warnings],
-                      "Building goes on. Finish with /cv-init and /cv-personalize (docs/GETTING_STARTED.md); `uv run src/setup.py status` lists everything.", ""])
+                      "Building goes on. To fix these, edit personal/profile.yaml or personal/config.yaml, or run /cv-personalize and it will ask or fix them. `uv run src/setup.py status` lists everything.", ""])
